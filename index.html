@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام الأمان</title>
+<style>
+  @font-face {
+    font-family: 'Cascadia';
+    src: local('Consolas');
+  }
+
+  :root{
+    --blood: #b8101c;
+    --blood-bright: #e8232f;
+    --void: #050505;
+    --ash: #8a8a8a;
+    --paper: #d8d8d8;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html,body{
+    background:var(--void);
+    color:var(--paper);
+    height:100%;
+    overflow:hidden;
+    font-family:'Courier New', Consolas, monospace;
+  }
+
+  #boot{
+    position:fixed;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    padding:8vw;
+    background:var(--void);
+    z-index:10;
+    direction:ltr;
+    text-align:left;
+  }
+
+  #boot .line{
+    color:#5fbf5f;
+    font-size:clamp(12px,1.6vw,16px);
+    opacity:0;
+    white-space:pre;
+    text-shadow:0 0 6px rgba(95,191,95,.5);
+  }
+
+  #boot .line.show{
+    animation:appear .05s forwards;
+  }
+
+  @keyframes appear{ to{opacity:1;} }
+
+  #boot .cursor{
+    display:inline-block;
+    width:8px;height:14px;
+    background:#5fbf5f;
+    animation:blink 1s step-end infinite;
+    vertical-align:middle;
+  }
+
+  @keyframes blink{ 50%{opacity:0;} }
+
+  #reveal{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    background:var(--void);
+  }
+
+  #reveal.show{
+    display:flex;
+  }
+
+  .stage{
+    position:relative;
+    width:min(92vw, 520px);
+    text-align:center;
+  }
+
+  .frame{
+    position:relative;
+    width:100%;
+    aspect-ratio:736/920;
+    overflow:hidden;
+    border:1px solid rgba(184,16,28,.5);
+    box-shadow:
+      0 0 0 1px rgba(0,0,0,.8),
+      0 0 60px rgba(184,16,28,.35),
+      inset 0 0 80px rgba(0,0,0,.9);
+    filter:contrast(1.05) saturate(1.05);
+  }
+
+  .frame img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    animation:flicker 4s infinite;
+  }
+
+  @keyframes flicker{
+    0%,93%,100%{ filter:brightness(1); }
+    94%{ filter:brightness(1.3) hue-rotate(5deg); }
+    95%{ filter:brightness(.7); }
+    96%{ filter:brightness(1.1); }
+  }
+
+  .scan{
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.03) 0px,
+      rgba(255,255,255,0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+  }
+
+  .vignette{
+    position:absolute;
+    inset:0;
+    background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.85) 100%);
+    pointer-events:none;
+  }
+
+  .noise-line{
+    position:absolute;
+    left:0;right:0;
+    height:6px;
+    background:rgba(255,255,255,.08);
+    mix-blend-mode:overlay;
+    animation:glitchmove 6s linear infinite;
+  }
+
+  @keyframes glitchmove{
+    0%{ top:-10%; opacity:0; }
+    3%{ opacity:.6; }
+    6%{ opacity:0; }
+    100%{ top:110%; }
+  }
+
+  .caption{
+    margin-top:26px;
+  }
+
+  .caption h1{
+    font-family:'Courier New', monospace;
+    font-weight:700;
+    font-size:clamp(22px, 5vw, 34px);
+    letter-spacing:1px;
+    color:var(--blood-bright);
+    text-shadow:0 0 12px rgba(232,35,47,.65), 0 0 40px rgba(232,35,47,.3);
+    animation:glitchtext 3.2s infinite;
+  }
+
+  @keyframes glitchtext{
+    0%,90%,100%{ transform:translate(0,0); text-shadow:0 0 12px rgba(232,35,47,.65),0 0 40px rgba(232,35,47,.3); }
+    91%{ transform:translate(-2px,1px); }
+    92%{ transform:translate(2px,-1px); text-shadow:-2px 0 var(--ash),2px 0 var(--blood-bright); }
+    93%{ transform:translate(0,0); }
+  }
+
+  .caption p{
+    margin-top:10px;
+    font-size:clamp(12px,2.6vw,14px);
+    color:var(--ash);
+    letter-spacing:.5px;
+  }
+
+  .tap-hint{
+    margin-top:22px;
+    font-size:11px;
+    color:#555;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    animation:pulse 2s infinite;
+  }
+
+  @keyframes pulse{ 50%{opacity:.3;} }
+
+  .red-flash{
+    position:fixed;
+    inset:0;
+    background:var(--blood);
+    opacity:0;
+    pointer-events:none;
+    z-index:20;
+  }
+
+  .red-flash.fire{
+    animation:flash .4s ease-out;
+  }
+
+  @keyframes flash{
+    0%{opacity:.9;}
+    100%{opacity:0;}
+  }
+
+  #joke{
+    display:none;
+    margin-top:18px;
+    font-size:12px;
+    color:#4a4a4a;
+  }
+  #joke.show{display:block;}
+</style>
+</head>
+<body>
+
+  <div id="boot"></div>
+  <div class="red-flash" id="flash"></div>
+
+  <div id="reveal">
+    <div class="stage">
+      <div class="frame">
+        <img src="obito.jpg" alt="obito">
+        <div class="scan"></div>
+        <div class="vignette"></div>
+        <div class="noise-line" style="animation-delay:0s;"></div>
+        <div class="noise-line" style="animation-delay:2.5s;"></div>
+      </div>
+      <div class="caption">
+        <h1>تم اختراقك من قبل اوبيتو اوتشيها</h1>
+        <p>الكامي فعّل... لا مفر من المصير المرسوم</p>
+      </div>
+      <p id="joke">(مزحة يا صاحبي 😂 محدش هكرك، بس شكلها خضتك)</p>
+      <div class="tap-hint" id="hint">اضغط على الشاشة</div>
+    </div>
+  </div>
+
+<script>
+  const bootLines = [
+    "> initializing connection...",
+    "> tracing IP address... [██████████] done",
+    "> bypassing firewall...",
+    "> access granted.",
+    "> loading intruder identity...",
+    "> WARNING: unknown Uchiha signature detected",
+    "> injecting Kamui protocol...",
+  ];
+
+  const boot = document.getElementById('boot');
+  let i = 0;
+
+  function typeLine(){
+    if(i >= bootLines.length){
+      setTimeout(triggerReveal, 500);
+      return;
+    }
+    const div = document.createElement('div');
+    div.className = 'line show';
+    div.textContent = bootLines[i];
+    boot.appendChild(div);
+    i++;
+    setTimeout(typeLine, 420 + Math.random()*250);
+  }
+
+  function triggerReveal(){
+    const flash = document.getElementById('flash');
+    flash.classList.add('fire');
+    setTimeout(()=>{
+      boot.style.display = 'none';
+      document.getElementById('reveal').classList.add('show');
+    }, 220);
+  }
+
+  setTimeout(typeLine, 400);
+
+  document.addEventListener('click', ()=>{
+    const hint = document.getElementById('hint');
+    const joke = document.getElementById('joke');
+    if(hint) hint.style.display = 'none';
+    if(joke) joke.classList.add('show');
+  });
+</script>
+
+</body>
+</html>
